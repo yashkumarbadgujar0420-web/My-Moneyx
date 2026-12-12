@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17233D">
+<meta name="description" content="A personal salary allocation planner using your 35-25-10-30 budgeting rule.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<title>MY MONEY — Salary Planner</title>
+<style>
+:root{--navy:#17233D;--lav:#A78BFA;--mint:#65D6B0;--coral:#FF927E;--gold:#F5BD67;--bg:#F4F3FA;--muted:#85899B;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--navy);font-family:Inter,system-ui,-apple-system,Arial,sans-serif;padding:18px 14px 34px}
+.app{max-width:680px;margin:auto}header{background:linear-gradient(135deg,#17233D,#293957);color:white;border-radius:25px;padding:25px;margin-bottom:16px;box-shadow:0 12px 30px #17233d20}
+.tag{display:inline-block;background:#ffffff16;color:var(--mint);padding:7px 11px;border-radius:30px;font-size:10px;font-weight:800;letter-spacing:1.2px}
+h1{font-size:27px;letter-spacing:1px;margin:15px 0 5px}header p{margin:0;color:#c4c9da;font-size:13px;line-height:1.5}
+.card{background:var(--white);padding:21px;border-radius:21px;margin-bottom:15px;box-shadow:0 5px 22px #17233d09}
+h2{font-size:16px;margin:0 0 16px}.label{font-size:12px;color:var(--muted);font-weight:600}
+input[type=number]{width:100%;margin-top:8px;padding:14px;border:1px solid #e7e5ef;border-radius:13px;font-size:24px;font-weight:800;color:var(--navy);outline:none}
+input:focus{border-color:var(--lav);box-shadow:0 0 0 3px #a78bfa22}
+.shortcuts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button{border:0;border-radius:11px;padding:11px 14px;font-weight:750;cursor:pointer;font-size:12px}
+.shortcut,.secondary{background:#f0edfa;color:var(--navy)}.primary{background:var(--lav);color:white}.dark{background:var(--navy);color:white}
+.amount{font-size:30px;font-weight:850;color:#269d7a;margin-top:14px}.muted{color:var(--muted);font-size:11px}
+.item{margin:21px 0}.itemtop{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:9px}.itemtop strong{font-size:13px}.itemtop b{font-size:15px;white-space:nowrap}
+.bar{height:11px;background:#efedf4;border-radius:30px;overflow:hidden}.fill{height:100%;border-radius:30px;transition:width .2s}
+.purple{background:var(--lav)}.green{background:var(--mint)}.gold{background:var(--gold)}.coral{background:var(--coral)}
+.row{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #f0eff5;font-size:12px}.row:last-child{border:0}
+.editor{margin:17px 0}.editorhead{display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px}.editor input{width:100%;accent-color:var(--lav)}
+.total{background:var(--navy);color:white;border-radius:19px;padding:20px;margin-bottom:15px}.total small{color:#c4c9da}.total strong{display:block;font-size:29px;margin:7px 0}.total p{font-size:11px;color:#c4c9da;margin:0}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.actions button{padding:14px}
+.status{text-align:center;margin:14px 0;color:var(--muted);font-size:11px}.notice{font-size:11px;line-height:1.5;color:var(--muted);margin-top:12px}
+@media(max-width:380px){.card{padding:17px}.itemtop strong{font-size:12px}.itemtop b{font-size:13px}}
+@media print{body{background:white}.actions,.shortcuts,.editorcard{display:none!important}.card,.total{box-shadow:none;break-inside:avoid}}
+</style>
+</head>
+<body>
+<main class="app">
+<header><span class="tag">PERSONAL FINANCE PLANNER</span><h1>MY MONEY.</h1><p>Plan your income. Control your spending. Build your future.</p></header>
+<section class="card">
+<h2>Monthly income</h2><label class="label" for="salary">TAKE-HOME SALARY (₹)</label>
+<input id="salary" type="number" min="0" step="1" inputmode="decimal" value="15000">
+<div class="shortcuts">
+<button class="shortcut" data-salary="15000">₹15K</button><button class="shortcut" data-salary="20000">₹20K</button><button class="shortcut" data-salary="30000">₹30K</button><button class="shortcut" data-salary="50000">₹50K</button><button class="shortcut" data-salary="100000">₹1L</button>
+</div><div class="amount" id="incomeDisplay">₹15,000</div><div class="muted" id="annualIncome">Annual income ₹1,80,000</div>
+</section>
+<section class="card"><h2>Monthly allocation</h2><div id="allocations"></div></section>
+<section class="card"><h2>Annual breakdown</h2><div id="annualBreakdown"></div></section>
+<section class="card editorcard"><h2>Customise allocation rule</h2><div id="editors"></div><div class="row"><strong>Total percentage</strong><strong id="ruleTotal">100%</strong></div><button class="secondary" id="reset">Reset original 35–25–10–30 rule</button><p class="notice">For a balanced budget, the percentages should total 100%. The app will show any unallocated or overallocated amount.</p></section>
+<section class="total"><small>TOTAL MONTHLY ALLOCATION</small><strong id="totalAmount">₹15,000</strong><p id="status">100% allocated • Fully allocated</p></section>
+<div class="actions"><button class="primary" id="copy">Copy plan</button><button class="secondary" id="print">Print / Save PDF</button></div>
+<div class="status" id="saveStatus">Your latest salary and allocation settings save automatically on this device.</div>
+</main>
+<script>
+const defaults=[35,25,10,30];
+const names=["Household & Necessities","Investments","Emergency Fund","Travel & Lifestyle"];
+const classes=["purple","green","gold","coral"];
+const money=n=>"₹"+Math.round(n).toLocaleString("en-IN");
+let percentages=defaults.slice();
+const salaryInput=document.getElementById("salary");
+try{const saved=JSON.parse(localStorage.getItem("mymoney-settings")||"null");if(saved){if(Number.isFinite(saved.salary)&&saved.salary>=0)salaryInput.value=saved.salary;if(Array.isArray(saved.percentages)&&saved.percentages.length===4&&saved.percentages.every(x=>Number.isFinite(x)&&x>=0&&x<=100))percentages=saved.percentages;}}catch(e){}
+function save(){try{localStorage.setItem("mymoney-settings",JSON.stringify({salary:Math.max(0,Number(salaryInput.value)||0),percentages}));document.getElementById("saveStatus").textContent="Saved automatically on this device.";}catch(e){document.getElementById("saveStatus").textContent="Automatic saving is unavailable in this browser."}}
+function render(){
+ const salary=Math.max(0,Number(salaryInput.value)||0),totalPct=percentages.reduce((a,b)=>a+b,0);
+ document.getElementById("incomeDisplay").textContent=money(salary);
+ document.getElementById("annualIncome").textContent="Annual income "+money(salary*12);
+ document.getElementById("allocations").innerHTML=names.map((name,i)=>`<div class="item"><div class="itemtop"><strong>${name} (${percentages[i]}%)</strong><b>${money(salary*percentages[i]/100)}</b></div><div class="bar"><div class="fill ${classes[i]}" style="width:${Math.min(100,percentages[i])}%"></div></div></div>`).join("");
+ document.getElementById("annualBreakdown").innerHTML=names.map((name,i)=>`<div class="row"><span>${name}</span><strong>${money(salary*12*percentages[i]/100)}</strong></div>`).join("");
+ document.getElementById("editors").innerHTML=names.map((name,i)=>`<div class="editor"><div class="editorhead"><strong>${name}</strong><strong>${percentages[i]}%</strong></div><input aria-label="${name} percentage" type="range" min="0" max="100" step="1" value="${percentages[i]}" data-index="${i}"></div>`).join("");
+ document.getElementById("ruleTotal").textContent=totalPct+"%";
+ document.getElementById("totalAmount").textContent=money(salary*totalPct/100);
+ const diff=100-totalPct;
+ document.getElementById("status").textContent=totalPct===100?"100% allocated • Fully allocated":diff>0?totalPct+"% allocated • Unallocated: "+money(salary*diff/100):totalPct+"% allocated • Overallocated: "+money(salary*(-diff)/100);
+ save();
+}
+salaryInput.addEventListener("input",render);
+document.querySelectorAll("[data-salary]").forEach(b=>b.addEventListener("click",()=>{salaryInput.value=b.dataset.salary;render()}));
+document.getElementById("editors").addEventListener("input",e=>{if(e.target.matches("[data-index]")){percentages[Number(e.target.dataset.index)]=Number(e.target.value);render();}});
+document.getElementById("reset").addEventListener("click",()=>{percentages=defaults.slice();render()});
+document.getElementById("print").addEventListener("click",()=>window.print());
+document.getElementById("copy").addEventListener("click",async()=>{
+ const salary=Math.max(0,Number(salaryInput.value)||0);
+ const text="MY MONEY — SALARY PLAN\nMonthly salary: "+money(salary)+"\n"+names.map((n,i)=>n+" ("+percentages[i]+"%): "+money(salary*percentages[i]/100)).join("\n")+"\nTotal allocation: "+percentages.reduce((a,b)=>a+b,0)+"%";
+ try{await navigator.clipboard.writeText(text);document.getElementById("saveStatus").textContent="Salary plan copied.";}catch(e){document.getElementById("saveStatus").textContent="Copy is unavailable here. Use Print / Save PDF.";}
+});
+render();
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));
+</script>
+</body>
+</html>
